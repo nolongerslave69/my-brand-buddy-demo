@@ -1,0 +1,962 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>เพื่อนซี้ปั้นแบรนด์</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Kanit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Kanit', sans-serif;
+        }
+        .chat-container {
+            height: calc(100vh - 80px);
+            max-height: calc(100vh - 80px);
+        }
+        .ai-bubble {
+            background-color: #f1f5f9;
+            color: #1e293b;
+            border-radius: 20px 20px 20px 5px;
+        }
+        .user-bubble {
+            background-color: #3b82f6;
+            color: white;
+            border-radius: 20px 20px 5px 20px;
+        }
+        .chat-options button {
+            transition: all 0.2s ease-in-out;
+        }
+        .chat-options button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.1);
+        }
+        /* Typing animation */
+        .typing-indicator {
+            display: flex;
+            align-items: center;
+        }
+        .typing-indicator span {
+            height: 10px;
+            width: 10px;
+            float: left;
+            margin: 0 1px;
+            background-color: #9E9E9E;
+            display: block;
+            border-radius: 50%;
+            opacity: 0.4;
+            animation: 1s blink infinite;
+        }
+        .typing-indicator span:nth-child(2) { animation-delay: .2s; }
+        .typing-indicator span:nth-child(3) { animation-delay: .4s; }
+        @keyframes blink {
+            50% { opacity: 1; }
+        }
+
+        /* Final Report Styling */
+        .final-report {
+            background-color: #f8fafc;
+            border: 1px solid #e2e8f0;
+            border-radius: 12px;
+            padding: 24px;
+            white-space: pre-wrap;
+            word-wrap: break-word;
+        }
+        .final-report h2 {
+            font-size: 1.5rem;
+            font-weight: 700;
+            color: #1e293b;
+            margin-bottom: 1rem;
+            border-bottom: 2px solid #3b82f6;
+            padding-bottom: 0.5rem;
+        }
+         .final-report h3 {
+            font-size: 1.25rem;
+            font-weight: 600;
+            color: #334155;
+            margin-top: 1.5rem;
+            margin-bottom: 0.75rem;
+        }
+        .final-report code {
+            display: block;
+            background-color: #1e293b;
+            color: #f1f5f9;
+            padding: 1rem;
+            border-radius: 8px;
+            font-family: monospace;
+            white-space: pre-wrap;
+            word-wrap: break-word;
+            position: relative;
+        }
+        .copy-btn {
+            position: absolute;
+            top: 10px;
+            right: 10px;
+            background-color: #4b5563;
+            color: white;
+            border: none;
+            padding: 4px 8px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 0.8rem;
+        }
+        .copy-btn:hover {
+            background-color: #6b7280;
+        }
+
+    </style>
+</head>
+<body class="bg-slate-200 flex flex-col items-center justify-center h-screen">
+
+    <div class="w-full max-w-4xl mx-auto bg-white rounded-2xl shadow-2xl flex flex-col h-full">
+        <header class="bg-slate-800 text-white p-4 rounded-t-2xl shadow-lg flex justify-between items-center">
+            <h1 class="text-xl font-bold">เพื่อนซี้ปั้นแบรนด์ (Demo)</h1>
+             <button id="restart-button" class="bg-red-500 hover:bg-red-600 text-white font-bold py-2 px-4 rounded-lg">เริ่มใหม่</button>
+        </header>
+
+        <!-- Chat messages area -->
+        <div id="chat-log" class="flex-1 p-6 overflow-y-auto chat-container space-y-4">
+            <!-- Messages will be appended here -->
+        </div>
+
+        <!-- Input area -->
+        <div id="input-container" class="p-4 border-t border-slate-200 bg-slate-50 rounded-b-2xl">
+            <div id="chat-options" class="flex flex-wrap gap-3 mb-3 justify-center">
+                <!-- Buttons for options will be appended here -->
+            </div>
+            <div class="flex space-x-3">
+                <input type="text" id="user-input" class="flex-1 p-3 border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500" placeholder="ตอบกูตรงนี้...">
+                <button id="send-button" class="bg-blue-500 hover:bg-blue-600 text-white font-bold py-3 px-6 rounded-xl transition duration-300">ส่ง</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const chatLog = document.getElementById('chat-log');
+        const userInput = document.getElementById('user-input');
+        const sendButton = document.getElementById('send-button');
+        const restartButton = document.getElementById('restart-button');
+        const chatOptions = document.getElementById('chat-options');
+        const inputContainer = document.getElementById('input-container');
+
+        // --- KNOWLEDGE BASE ---
+        const knowledge = {
+            archetypeQuiz: [
+                {
+                    question: "ในฐานะตัวแทน... อะไรคือโมเมนต์ที่มึงรู้สึกว่า “เหี้ย…กูนี่แม่งเกิดมาเพื่ออาชีพนี้ว่ะ”",
+                    options: [
+                        { text: "ตอนที่ได้ออกแบบ \"แผนประกันเฉพาะบุคคล\" ที่โคตรซับซ้อนให้ลูกค้า... เหมือนสร้างงานศิลปะทางการเงินชิ้นเอก", archetype: "The Creator" },
+                        { text: "ตอนที่ไปเจอเคสยากๆ แล้วลูกค้าเปิดใจหัวเราะไปกับมุกตลกหรือเรื่องเล่าสนุกๆ ของกู", archetype: "The Jester" },
+                        { text: "ตอนที่กูสู้เพื่อเคลมเคสที่ซับซ้อนจนชนะ แล้วเอาเงินไปมอบให้ลูกค้าที่กำลังลำบากได้สำเร็จ", archetype: "The Hero" },
+                        { text: "ตอนที่ได้บุกเบิกตลาดใหม่ๆ หรือค้นพบวิธีนำเสนอประกันที่ไม่มีใครในประเทศนี้เคยทำมาก่อน", archetype: "The Explorer" },
+                    ]
+                },
+                {
+                    question: "เมื่อลูกค้าโทรมากลางดึกด้วยวิกฤต (เช่น รถชน, ป่วยหนัก)... สิ่งแรกที่แวบเข้ามาในหัวมึงคืออะไร?",
+                    options: [
+                        { text: "\"เดี๋ยวกูไปหา!\" กูจะรีบไปอยู่ข้างๆ เพื่อปลอบใจและดูแลจัดการทุกอย่างให้เขารู้สึกปลอดภัยที่สุด", archetype: "The Caregiver" },
+                        { text: "\"ข้อไหนในกรมธรรม์ที่มันคลุมเครือวะ?\" กูจะท้าทายการตีความของบริษัทเพื่อให้ลูกค้าได้ประโยชน์สูงสุด", archetype: "The Outlaw" },
+                        { text: "\"ต้องใช้เอกสารอะไรบ้าง?\" กูจะถอยมาตั้งสติแล้ววิเคราะห์เงื่อนไขในกรมธรรม์ทั้งหมดอย่างละเอียดก่อน", archetype: "The Sage" },
+                        { text: "\"ใครคือคนที่ช่วยได้?\" กูจะรีบต่อสายหาคอนเนคชั่นที่ดีที่สุด ไม่ว่าจะเป็นอู่ซ่อมหรือพยาบาล เพื่อแก้ปัญหาให้เร็วที่สุด", archetype: "The Lover" },
+                    ]
+                },
+                 {
+                    question: "\"มรดก\" ที่มึงอยากทิ้งไว้ให้ \"วงการประกัน\" คืออะไร?",
+                    options: [
+                        { text: "การสร้างทีมหรือ Agency ที่ใหญ่และประสบความสำเร็จที่สุดในประเทศ เป็นที่หนึ่งในทุกด้าน", archetype: "The Ruler" },
+                        { text: "การสร้าง \"โมเดลการทำงาน\" หรือ \"เครื่องมือ\" ที่เป็นเอกลักษณ์เฉพาะตัว จนตัวแทนรุ่นหลังต้องเอาไปศึกษา", archetype: "The Creator" },
+                        { text: "ตำนานของตัวแทนที่ \"สู้ไม่ถอย\" เพื่อผลประโยชน์ของลูกค้า ไม่ว่าเคสจะยากแค่ไหน", archetype: "The Hero" },
+                        { text: "การเป็นคนที่ทำให้ภาพลักษณ์ของ \"ตัวแทนประกัน\" กลายเป็นอาชีพที่สนุกสนานและเข้าถึงง่าย", archetype: "The Jester" },
+                    ]
+                },
+                {
+                    question: "ถ้ามีคนในวงการวิจารณ์มึง... คำพูดแบบไหนที่แทงใจดำมึงที่สุด?",
+                    options: [
+                        { text: "\"มึงมันเผด็จการในทีม ชอบควบคุมลูกน้องเกินไป\"", archetype: "The Ruler" },
+                        { text: "\"มึงก็เหมือนตัวแทนคนอื่นๆ ทั่วไป ไม่ได้มีอะไรพิเศษ\"", archetype: "The Everyman" },
+                        { text: "\"มึงมันสายแข็ง บ้าพลัง ปิดการขายอย่างเดียว ไม่สนความรู้สึกใคร\"", archetype: "The Outlaw" },
+                        { text: "\"มึงมันโลกสวย เชื่อคนง่ายเกินไป เดี๋ยวก็โดนลูกค้าหลอกหรอก\"", archetype: "The Innocent" },
+                    ]
+                },
+                {
+                    question: "เวลาต้องนำเสนอ \"แผนประกัน\" ให้ลูกค้า... สไตล์ของมึงคือ?",
+                    options: [
+                        { text: "เปิดคอมพิวเตอร์ โชว์ตัวเลข, สถิติ, และกราฟเปรียบเทียบผลประโยชน์ให้เห็นภาพชัดๆ", archetype: "The Sage" },
+                        { text: "เล่า Case Study ที่ทรงพลังของลูกค้ารายอื่นที่เคยเจอสถานการณ์คล้ายๆ กัน เพื่อสร้างแรงบันดาลใจ", archetype: "The Hero" },
+                        { text: "ใช้เครื่องมือที่ออกแบบเอง เช่น แอปพลิเคชัน หรือภาพ Infographic ที่สวยงาม เพื่อทำให้เรื่องยากๆ กลายเป็นเรื่องง่าย", archetype: "The Creator" },
+                        { text: "นั่งคุยเหมือนเพื่อน เหมือนพี่น้อง ถามไถ่สารทุกข์สุกดิบก่อน แล้วค่อยๆ วนเข้าเรื่องแผนอย่างนุ่มนวล", archetype: "The Caregiver" },
+                    ]
+                },
+                 {
+                    question: "ถ้ามึงมี \"พลังวิเศษ\" ในการเป็นตัวแทน... มึงจะเลือกอะไร?",
+                    options: [
+                        { text: "พลังที่สามารถ \"เสก\" แผนประกันที่สมบูรณ์แบบที่สุดให้ลูกค้าได้ทันทีที่มองหน้า", archetype: "The Magician" },
+                        { text: "พลังในการสร้าง \"เกราะคุ้มครอง\" ที่ทำให้ลูกค้าและครอบครัวของพวกเขาปลอดภัยจากทุกสิ่ง", archetype: "The Caregiver" },
+                        { text: "พลังในการ \"ทะลวง\" ทุกกฎระเบียบของบริษัทที่มันขวางผลประโยชน์ของลูกค้า", archetype: "The Outlaw" },
+                        { text: "พลังที่ทำให้ลูกค้าทุกคน \"รักและเชื่อใจ\" กูอย่างหมดหัวใจตั้งแต่แรกเจอ", archetype: "The Lover" },
+                    ]
+                },
+                {
+                    question: "สมมติพรุ่งนี้มึงได้รับรางวัล \"ตัวแทนดีเด่นแห่งชาติ\"... สิ่งแรกที่มึงจะทำบนเวทีคือ?",
+                    options: [
+                        { text: "กล่าวขอบคุณลูกค้าและทีมงานทุกคนอย่างถ่อมตัว และบอกว่ารางวัลนี้เป็นของทุกคน", archetype: "The Everyman" },
+                        { text: "ประกาศวิสัยทัศน์และเป้าหมายต่อไปที่ยิ่งใหญ่กว่าเดิม เพื่อสร้างมาตรฐานใหม่ให้กับวงการ", archetype: "The Ruler" },
+                        { text: "ใช้เวทีนี้ในการตั้งคำถามหรือท้าทายประเด็นบางอย่างในวงการที่ไม่มีใครกล้าพูด", archetype: "The Outlaw" },
+                        { text: "บอกกับทุกคนว่าความสำเร็จนี้มาจากความเชื่อมั่นในสิ่งดีๆ และการทำงานอย่างซื่อสัตย์", archetype: "The Innocent" },
+                    ]
+                },
+                {
+                    question: "ถ้าหัวหน้าให้งบมึงมา 1 ล้านบาทเพื่อ \"พัฒนาตัวเอง\"... มึงจะเอาเงินไปทำอะไร?",
+                    options: [
+                        { text: "บินไปร่วมงานสัมมนาประกันระดับโลก เพื่อหาความรู้และประสบการณ์ใหม่ๆ กลับมา", archetype: "The Explorer" },
+                        { text: "จ้างนักวิจัยมาทำ Data Analysis เพื่อหา Insight ใหม่ๆ ในการเจาะตลาด", archetype: "The Sage" },
+                        { text: "จัดงานปาร์ตี้ขอบคุณลูกค้าครั้งใหญ่ที่สุดเท่าที่เคยมีมา เพื่อสร้างความสุขให้ทุกคน", archetype: "The Jester" },
+                        { text: "สร้างนวัตกรรมหรือเทคโนโลยีใหม่ๆ ที่จะเปลี่ยนวิธีการทำงานของตัวแทนไปตลอดกาล", archetype: "The Magician" },
+                    ]
+                }
+            ],
+            guideline3Words: [
+                "### กลุ่มที่ 1: สายเชี่ยวชาญ (The Expert) ###", " - มีหลักการ", "- เป็นระบบ", "- ชัดเจน", "- เฉียบคม", "- ตรงไปตรงมา", "- มุ่งเน้นผลลัพธ์",
+                "### กลุ่มที่ 2: สายสร้างสรรค์ (The Creative) ###", "- สร้างสรรค์", "- มีแรงบันดาลใจ", "- ไม่เหมือนใคร", "- มีพลัง", "- มองการณ์ไกล", "- นักสำรวจ",
+                "### กลุ่มที่ 3: สายอบอุ่น (The Nurturer) ###", "- ห่วงใย", "- เข้าใจ", "- จริงใจ", "- เข้าถึงง่าย", "- เป็นกันเอง", "- น่าเชื่อถือ",
+                "### กลุ่มที่ 4: สายบุกเบิก (The Pioneer) ###", "- กล้าหาญ", "- ท้าทาย", "- มุ่งมั่น", "- ปกป้อง", "- ผู้นำ", "- สู้ไม่ถอย",
+                "### กลุ่มที่ 5: สายเอ็นเตอร์เทน (The Entertainer) ###", "- ตลก", "- สนุกสนาน", "- มีชีวิตชีวา", "- กวนตีน", "- ผ่อนคลาย", "- สร้างรอยยิ้ม"
+            ],
+            guidelineEnemies: [
+                "1. การขายแบบยัดเยียด ไม่ฟังลูกค้า (The Hard Sell)", "2. ภาษาประกันที่เหมือนภาษาต่างดาว (The Complicated Jargon)", "3. ตัวแทนที่ขายแล้วทิ้ง (The Ghost Agent)", "4. การเคลมที่ช้าและยุ่งยาก (The Bureaucratic Claim Process)", "5. ข้อมูลที่ไม่โปร่งใส หมกเม็ด (The Hidden Truth)", "6. ความเชื่อผิดๆ เกี่ยวกับประกัน (The Misconceptions)", "7. ตัวแทนสายโลกสวย ขายฝันเกินจริง (The Dream Seller)", "8. การเปรียบเทียบที่ฉาบฉวย เน้นแต่เบี้ยถูก (The Price War)", "9. ความกลัวและความไม่รู้ของคน (The Fear & Ignorance)", "10. ตัวแทนที่ไม่มีความเชี่ยวชาญจริง (The Amateur)", "11. มิจฉาชีพในคราบตัวแทน (The Scammer)", "12. การมองประกันเป็นแค่ 'ค่าใช้จ่าย' ไม่ใช่ 'การลงทุน' (The \"Expense\" Mindset)", "13. ความคิดที่ว่า 'ฉันแข็งแรงดี ไม่เป็นไรหรอก' (The Invincibility Myth)", "14. วัฒนธรรมองค์กรประกันแบบเก่าๆ (The Outdated Culture)", "15. การขายแบบเน้นสินค้า ไม่ใช่วางแผนชีวิต (The Product Pusher)", "16. อื่นๆ (พิมพ์มาเอง)"
+            ],
+            guidelinePromises: [
+                "1. ความรู้ที่ถูกต้องและเข้าใจง่าย", "2. แผนการที่ออกแบบเพื่อมึงคนเดียว", "3. อยู่เคียงข้างมึงเสมอ", "4. ความโปร่งใสและจริงใจ", "5. ทำให้ประกันเป็นเรื่องง่ายและสนุก", "6. เป็นมากกว่าตัวแทน", "7. การบริการที่รวดเร็วและเป็นระบบ", "8. การปกป้องผลประโยชน์สูงสุดของมึง", "9. การสร้างชุมชนแห่งความมั่นคง", "10. การเติบโตทางการเงินไปพร้อมกัน"
+            ],
+            masterPromptTemplate: `# Master Prompt: พิมพ์เขียวแบรนด์ "[ชื่อช่อง]"
+
+## PART 0: MISSION BRIEFING (สรุปภารกิจ)
+- **คุณคือ:** "[ชื่อจริง] ([ชื่อเล่น])" เจ้าของแบรนด์ "[ชื่อช่อง]"
+- **บทบาทของคุณ:** คุณคือตัวแทนประกันชีวิต/วินาศภัย ที่กำลังสร้างตัวตนบนโลกออนไลน์ในฐานะผู้เชี่ยวชาญ
+- **ปรัชญาของคุณ:** คุณจะไม่เน้นการขายประกันตรงๆ แต่จะใช้กลยุทธ์ "Content Marketing" เพื่อ "รวบรวม" กลุ่มเป้าหมายที่ใช่ โดยการ "ให้คุณค่า" และ "แก้ปัญหา" เพื่อสร้างความแตกต่างจากตัวแทนประกันทั่วไปในตลาด
+- **เป้าหมายสูงสุด:** คือการสร้าง "อาณาจักร" ที่มีโอกาสในการสร้างรายได้ 5 ทางในอนาคต: 1. ค่าคอมมิชชั่น, 2. ยอดวิว, 3. สปอนเซอร์, 4. วิทยากร, 5. Product ของตัวเอง ดังนั้น ธีมของช่องและคอนเทนต์ทั้งหมด จะต้องถูกสร้างขึ้นเพื่อสนับสนุนเป้าหมายทั้ง 5 ทางนี้
+
+## PART 1: THE CORE IDENTITY (แก่นแท้ของแบรนด์)
+- **ชื่อช่อง:** [CHANNEL_NAME]
+- **สโลแกน:** [SLOGAN]
+- **Brand Archetype หลัก:** [ARCHETYPE_PRIMARY]
+- **Brand Archetype รอง:** [ARCHETYPE_SECONDARY]
+- **บุคลิก 3 คำ:** [THREE_WORDS]
+
+## PART 2: THE BATTLE PLAN (แผนการรบ)
+- **กลยุทธ์ช่อง:** [STRATEGY]
+- **ระดับชั้นลูกค้า:** [CUSTOMER_TIER]
+- **กลุ่มเป้าหมายหลัก (Niche):** [NICHE]
+
+## PART 3: THE TARGET AUDIENCE (เจาะลึกกลุ่มเป้าหมาย)
+- **Pain Points (จุดเจ็บปวด):**
+[PAIN_POINTS]
+- **Gain Points (สิ่งที่อยากได้):**
+[GAIN_POINTS]
+
+## PART 4: THE COMMUNICATION STRATEGY (กลยุทธ์การสื่อสาร)
+- **ศัตรูในอุดมคติ (Ideal Enemy):** [ENEMIES]
+- **คำสัตย์ปฏิญาณ (Brand Promise):** [PROMISES]
+- **น้ำเสียงในคอนเทนท์ (Brand's Voice):** [BRAND_VOICE]
+- **สรรพนามของแบรนด์ (Brand's Pronouns):** เรา / คุณ
+- **เป้าหมายหลักของคอนเทนต์ (Primary Content Goals):**
+    1. สร้างผู้ติดตาม (Build Audience)
+    2. สร้างการบอกต่อ (Encourage Advocacy)
+    3. สร้างความเชี่ยวชาญ (Establish Authority)
+    4. สร้างความเชื่อใจ (Foster Trust)
+    5. นำไปสู่การทักเข้ามาเอง (Drive Inbound Inquiries)
+
+## PART 5: THE CONTENT UNIVERSE (จักรวาลคอนเทนต์)
+- **เสาหลักคอนเทนต์ (Core Content Pillars):**
+[CONTENT_PILLARS]
+
+## PART 6: THE VISUAL & CHANNEL STRATEGY (ภาพลักษณ์และช่องทาง)
+- **ชุดสีหลัก (Brand Colors):** [COLORS]
+- **ฟอนต์หลัก (Brand Fonts):** [FONT_STYLE]
+- **ช่องทางออนไลน์หลัก (Primary Channels):** [CHANNELS]`
+        };
+
+        // --- GAME STATE ---
+        let currentStep = 0;
+        let subStep = 0; // For multi-part steps
+        let userData = {};
+        
+        // --- INITIALIZATION ---
+        function init() {
+            currentStep = 0;
+            subStep = 0;
+            userData = {
+                name: { nick: '', full: '', alias: '' },
+                archetypeChoices: [],
+                archetypeScores: {},
+            };
+            chatLog.innerHTML = '';
+            chatOptions.innerHTML = '';
+            userInput.value = '';
+            userInput.disabled = false;
+            sendButton.disabled = false;
+            inputContainer.style.display = 'block';
+            runNextStep();
+        }
+
+        // --- UI FUNCTIONS ---
+        function scrollToBottom() {
+            chatLog.scrollTop = chatLog.scrollHeight;
+        }
+
+        async function displayAiMessage(html, delay = 1000) {
+            const msgDiv = document.createElement('div');
+            msgDiv.className = 'flex items-end gap-2';
+
+            const icon = `<div class="w-8 h-8 rounded-full bg-slate-800 text-white flex items-center justify-center font-bold text-sm flex-shrink-0">AI</div>`;
+            const bubble = document.createElement('div');
+            bubble.className = 'ai-bubble p-4 max-w-lg';
+
+            const typing = `<div class="typing-indicator"><span></span><span></span><span></span></div>`;
+            
+            bubble.innerHTML = typing;
+            msgDiv.innerHTML = icon;
+            msgDiv.appendChild(bubble);
+            chatLog.appendChild(msgDiv);
+            scrollToBottom();
+
+            await new Promise(resolve => setTimeout(resolve, delay));
+            
+            bubble.innerHTML = html;
+            scrollToBottom();
+        }
+
+        function displayUserMessage(text) {
+            const msgDiv = document.createElement('div');
+            msgDiv.className = 'flex items-end gap-2 justify-end';
+            
+            const bubble = document.createElement('div');
+            bubble.className = 'user-bubble p-4 max-w-lg';
+            bubble.textContent = text;
+            
+            const icon = `<div class="w-8 h-8 rounded-full bg-blue-500 text-white flex items-center justify-center font-bold text-sm flex-shrink-0">มึง</div>`;
+
+            msgDiv.appendChild(bubble);
+            msgDiv.innerHTML += icon;
+            chatLog.appendChild(msgDiv);
+            scrollToBottom();
+            userInput.value = '';
+        }
+
+        function createOptions(options, type = 'button') {
+            chatOptions.innerHTML = ''; // Clear previous options
+            options.forEach(opt => {
+                const btn = document.createElement('button');
+                btn.className = 'bg-white border-2 border-blue-500 text-blue-500 font-semibold py-2 px-4 rounded-full hover:bg-blue-500 hover:text-white';
+                btn.textContent = opt.text;
+                btn.onclick = () => {
+                    displayUserMessage(opt.text);
+                    processInput(opt.value);
+                };
+                chatOptions.appendChild(btn);
+            });
+        }
+        
+        function createMultiSelectOptions(options, callback) {
+            chatOptions.innerHTML = '';
+            let selected = [];
+            
+            options.forEach((opt, index) => {
+                const btn = document.createElement('button');
+                btn.className = 'bg-white border-2 border-slate-400 text-slate-600 font-semibold py-2 px-4 rounded-full';
+                btn.textContent = opt;
+                btn.dataset.value = opt;
+                btn.onclick = () => {
+                    const value = btn.dataset.value;
+                    if (selected.includes(value)) {
+                        selected = selected.filter(item => item !== value);
+                        btn.classList.remove('bg-blue-500', 'text-white', 'border-blue-500');
+                        btn.classList.add('bg-white', 'border-slate-400', 'text-slate-600');
+                    } else {
+                        selected.push(value);
+                        btn.classList.add('bg-blue-500', 'text-white', 'border-blue-500');
+                        btn.classList.remove('bg-white', 'border-slate-400', 'text-slate-600');
+                    }
+                };
+                chatOptions.appendChild(btn);
+            });
+
+            const submitBtn = document.createElement('button');
+            submitBtn.className = 'bg-green-500 text-white font-bold py-2 px-6 rounded-full w-full mt-2';
+            submitBtn.textContent = 'ยืนยัน';
+            submitBtn.onclick = () => {
+                displayUserMessage(selected.join(', '));
+                callback(selected);
+            };
+            chatOptions.appendChild(submitBtn);
+        }
+
+        // --- MAIN LOGIC ---
+        function handleUserInput() {
+            const text = userInput.value.trim();
+            if (text === '') return;
+            
+            // Rule 1 check
+            if (currentStep > 1 && !text.toLowerCase().includes('ประกัน')) {
+                 const nonBrandKeywords = ['ชีวิต', 'ปัญหา', 'เศรษฐกิจ', 'การเมือง', 'ความรัก'];
+                 if (nonBrandKeywords.some(kw => text.includes(kw))) {
+                     displayUserMessage(text);
+                     displayAiMessage("มึงถามนอกเรื่องละไอ้สัส! กูมาเพื่อช่วยมึงปั้นแบรนด์ประกัน ไม่ใช่มาตอบปัญหาชีวิต!", 500);
+                     return;
+                 }
+            }
+            
+            displayUserMessage(text);
+            processInput(text);
+        }
+
+        function processInput(input) {
+            chatOptions.innerHTML = ''; // Clear options after selection
+            // --- Process based on current step ---
+            switch (currentStep) {
+                case 1: // Names
+                    if (subStep === 0) {
+                        userData.name.nick = input;
+                        subStep++;
+                    } else if (subStep === 1) {
+                        userData.name.full = input;
+                        subStep++;
+                    } else if (subStep === 2) {
+                        userData.name.alias = input;
+                        subStep = 0;
+                        currentStep++;
+                    }
+                    break;
+                case 2: // Archetype quiz
+                    userData.archetypeChoices.push(input);
+                    subStep++;
+                    if (subStep >= knowledge.archetypeQuiz.length) {
+                        calculateArchetypes();
+                        currentStep++;
+                        subStep = 0;
+                    }
+                    break;
+                case 3: // Customer tier
+                    userData.customerTier = input;
+                    currentStep++;
+                    break;
+                case 4: // Niche or Broad
+                    userData.strategy = input;
+                    currentStep++;
+                    break;
+                case 5: // Select Niche
+                    userData.niche = input;
+                    analyzeNiche();
+                    currentStep++;
+                    break;
+                case 6: // 3 Words
+                    userData.threeWords = input;
+                    currentStep++;
+                    break;
+                case 7: // Enemies
+                    userData.enemies = input;
+                    currentStep++;
+                    break;
+                case 8: // Promises
+                    userData.promises = input;
+                    currentStep++;
+                    break;
+                case 9: // Channel name
+                    if (input === 'ขอชุดใหม่') {
+                         // Rerun sub-prompt logic for new names
+                    } else {
+                        userData.channelName = input;
+                        currentStep++;
+                    }
+                    break;
+                case 10: // Slogan
+                     if (input === 'ขอชุดใหม่') {
+                         // Rerun sub-prompt logic for new slogans
+                    } else {
+                        userData.slogan = input;
+                        currentStep++;
+                    }
+                    break;
+                case 11: // Brand color
+                    userData.brandColor = input;
+                    currentStep++;
+                    break;
+                case 12: // Logo
+                    if (subStep === 0) {
+                        userData.logoStyle = input;
+                        subStep++;
+                    } else if (subStep === 1) {
+                        userData.fontStyle = input;
+                        subStep++;
+                    } else if (subStep === 2) {
+                        userData.symbolIdea = input;
+                        subStep = 0;
+                        currentStep++;
+                    }
+                    break;
+                case 13: // Cover photo
+                    userData.coverStyle = input;
+                    currentStep++;
+                    break;
+                case 14: // Channels
+                    userData.channels = input;
+                    currentStep++;
+                    break;
+
+            }
+            runNextStep();
+        }
+
+        function runNextStep() {
+            switch (currentStep) {
+                case 0: // Intro
+                    displayAiMessage("เฮ้ย! ว่าไงเพื่อน! กู 'เพื่อนซี้ปั้นแบรนด์' วันนี้เราจะมาสร้าง 'อาณาจักร' ของมึงกันแบบม้วนเดียวจบ! เราจะขุดทุกอย่างในหัวมึงออกมา แล้วเปลี่ยนมันให้กลายเป็น 'พิมพ์เขียวแบรนด์' ที่คมที่สุด... มึงแค่ค่อยๆ อ่านคำถาม แล้วตอบกูไปเรื่อยๆ... ไม่ต้องรีบนะไอ้สัส นี่เรื่องสำคัญของชีวิตมึงเลย!");
+                    currentStep++;
+                    runNextStep();
+                    break;
+
+                case 1: // Step 1: Names
+                    if(subStep === 0) displayAiMessage("ก่อนอื่นเลย กูขอถามข้อมูลเบสิกๆ หน่อย... <br>- ชื่อเล่นมึงชื่อไร?");
+                    if(subStep === 1) displayAiMessage("- ชื่อจริง-นามสกุลเต็มๆ อ่ะ?");
+                    if(subStep === 2) displayAiMessage("- มีฉายาของมึงเองที่มึงชอบ หรือเพื่อนๆ ชอบเรียกมั้ย? (ถ้าไม่มีพิมพ์ 'ไม่มี')");
+                    break;
+                
+                case 2: // Step 2: Archetype quiz
+                    if (subStep === 0) {
+                         displayAiMessage("โอเคเพื่อน... มาเจาะกะโหลกหาสไตล์มึงกัน... กูจะเริ่มถามคำถาม 8 ข้อจาก เพื่อค้นหาตัวตนของมึงกัน... ตอบตามสัญชาตญาณที่เป็นตัวมึงที่สุดนะ");
+                    }
+                    askArchetypeQuestion(subStep);
+                    break;
+                
+                case 3: // Step 3: Customer Tier
+                    displayAiMessage("โคตรดี! กูเริ่มเห็นตัวตนมึงละ... ต่อไปมาดูกันว่ามึงอยากจะคุยกับคน 'ระดับ' ไหนวะ? แต่ละกลุ่มแม่งมีเกมการเล่นและรางวัลที่แตกต่างกัน... ตั้งสติแล้วเลือกสนามที่หัวใจมึงเรียกร้อง");
+                    setTimeout(() => {
+                        displayAiMessage(`
+                        <b>1. คนหาเช้ากินค่ำ (Mass Market):</b> กลุ่มนี้คือ 'ปลาซิว'... แม่งเยอะที่สุดในประเทศ ข้อดีคือหาตัวง่าย... แต่ข้อเสียคือ 'กำลังซื้อ' น้อย มึงต้องใช้พลังเยอะสัสๆ กว่าจะปิดได้แต่ละเคส... แต่มึงไม่ต้องห่วง! ถ้ามึงเลือกทางนี้... กูจะช่วยมึงสร้าง 'เครื่องจักร' ที่ทำงานเป็นระบบ เพื่อเปลี่ยนปลาซิวจำนวนมหาศาลให้กลายเป็นกระแสเงินสดที่มั่นคงให้เอง<br><br>
+                        <b>2. ชนชั้นกลาง (Mid-Tier):</b> กลุ่มนี้คือ 'ปลากระบอก'... ตลาดใหญ่ของจริง มีความต้องการ มีกำลังซื้อ แต่คู่แข่งมึงก็เยอะฉิบหาย ทุกคนแม่งก็อยากได้คนกลุ่มนี้... แต่มึงไม่ต้องกลัว! ถ้ามึงเลือกทางนี้... กูจะช่วยมึงลับ 'คม' ของแบรนด์มึงให้โดดเด่นกว่าใครในสนามรบที่ดุเดือดที่สุดนี้เอง เราจะทำให้มึงแตกต่างจนคู่แข่งต้องหันมามอง<br><br>
+                        <b>3. กลุ่มคนรวย (High-Net-Worth):</b> กลุ่มนี้คือ 'ปลาวาฬ'... เคสเดียวมึงอาจจะอิ่มไปทั้งปี... ข้อดีคือเคสใหญ่และปิดง่ายถ้าเขาเชื่อใจมึง... แต่แน่นอนว่าเกมนี้แม่ง 'ยากที่สุด' ต้องใช้ทั้ง 'คอนเนคชั่น' และ 'ความเชี่ยวชาญ' สูงสุด... แต่มึงไม่ต้องป๊อด! ถ้ามึงกล้าพอที่จะเลือกทางนี้... กูจะช่วยมึงเอง! กูจะช่วยมึงวางกลยุทธ์, สร้างคอนเทนท์ที่คมกริบ, และสร้างแบรนด์ที่ทำให้คนรวยต้องหันมามอง... คิดจะทำการใหญ่... ใจต้องนิ่ง!
+                        `);
+                        setTimeout(() => {
+                           displayAiMessage("ไม่ว่ามึงจะเลือกทางไหน... กูพร้อมจะลุยไปกับมึง... บอกกูมา... ว่ามึงจะล่าปลาซิว, ปลากระบอก, หรือกล้าพอที่จะล่าปลาวาฬ (พิมพ์ 1, 2, หรือ 3)");
+                           createOptions([
+                               {text: '1. ล่าปลาซิว', value: 'Mass Market'},
+                               {text: '2. ล่าปลากระบอก', value: 'Mid-Tier'},
+                               {text: '3. ล่าปลาวาฬ', value: 'High-Net-Worth'},
+                           ]);
+                        }, 1500);
+                    }, 1000);
+                    break;
+                
+                case 4: // Step 4: Niche or Broad
+                    displayAiMessage("เอาล่ะ... มาถึงทางแยกที่สำคัญที่สุดของการสร้างแบรนด์มึงละ... มึงต้องเลือกว่าจะเป็น 'เจ้าของร้านอาหาร' แบบไหนวะ? ฟังกูดีๆ นะเว้ย เพราะนี่คือการตัดสินใจที่จะกำหนดชะตากรรมเพจของมึงไปเลย");
+                    setTimeout(() => {
+                        displayAiMessage("<b>ทางเลือก A: เป็น 'ร้านอาหารตามสั่ง' (Mass)</b><br>สไตล์นี้คือการที่เพจมึงแม่งขายทุกอย่าง... ข้อดีคือตลาดมึงแม่งโคตรใหญ่... แต่ข้อเสียที่แม่งฉิบหายวายวอดคือ... หนึ่ง... ตลาดนี้แม่งมี 'เจ้าตลาด' ที่ผู้ติดตามเป็นแสนเป็นล้านครองอยู่แล้ว... สอง... สุดท้ายมึงจะไม่มีวันเป็นที่จดจำ... และสาม... มึงจะต้องเจอกับ 'สงครามเทียบราคา'...");
+                         setTimeout(() => {
+                             displayAiMessage("<b>ทางเลือก B: เป็น 'ร้านข้าวมันไก่ในตำนาน' (เล่นลึก/Niche)</b><br>สไตล์นี้คือการที่มึงตัดสินใจไปเลยว่า... 'ร้านกู... ขายแค่ข้าวมันไก่... แต่เป็นข้าวมันไก่ที่อร่อยที่สุดในประเทศ!'... ข้อดีในเชิง Marketing คือ... มึงจะสร้าง 'อำนาจ' (Authority) ได้ทันที... เวลาที่คนคิดจะกินข้าวมันไก่... ชื่อร้านมึงแม่งต้องเด้งขึ้นมาเป็นชื่อแรก!");
+                             setTimeout(() => {
+                                displayAiMessage("ในฐานะเพื่อนซี้มึง... กูแนะนำให้มึงเลือกทาง B อย่างไม่ต้องสงสัย!... เพราะในยุคที่เสียงดังฉิบหายแบบนี้... การเป็น 'ผู้เชี่ยวชาญ' คือทางรอดเดียวของคนตัวเล็กๆ อย่างเรา");
+                                setTimeout(() => {
+                                    displayAiMessage("มึงเก็ทนะ? ถ้าเก็ทแล้ว... พิมพ์ B มาเพื่อยืนยันการเป็น 'Specialist' หรือถ้ามึงยังอยากจะเสี่ยงเป็นร้านตามสั่ง ก็พิมพ์ A มา... แต่กูไม่แนะนำนะเว้ย");
+                                    createOptions([
+                                        {text: 'A. ร้านอาหารตามสั่ง', value: 'Mass'},
+                                        {text: 'B. ร้านข้าวมันไก่ในตำนาน', value: 'Niche'},
+                                    ]);
+                                }, 1500)
+                             }, 1500)
+                         }, 1500)
+                    }, 1000);
+                    break;
+                
+                case 5: // Step 5: Niche Market Selection
+                    displayAiMessage("เยี่ยม! ตัดสินใจได้โคตรฉลาด! ทีนี้มาถึงส่วนที่สนุกที่สุด... การเลือกว่าเราจะคุยกับใคร... จากข้อมูลที่มึงให้กูมา กูไปวิเคราะห์ตลาดมาให้เรียบร้อยแล้ว... นี่คือกลุ่มคนที่น่าสนใจและเหมาะกับ 'ระดับ' ที่มึงเลือกที่สุด");
+                    setTimeout(() => {
+                        const nicheOptions = generateNicheOptions(userData.customerTier, userData.strategy);
+                        let optionsText = nicheOptions.map((opt, i) => `<b>${i+1}. ${opt.name}:</b> ${opt.desc}`).join('<br><br>');
+                        optionsText += "<br><br><b>8. อื่นๆ (พิมพ์มาเอง)</b>";
+                        displayAiMessage(optionsText);
+                        setTimeout(() => {
+                            displayAiMessage("บอกกลุ่มคนที่มึงอยากจะลงลึกด้วยที่สุดมาเลยเพื่อน... เลือกมาแค่ข้อเดียว หรือถ้ามีกลุ่มในใจที่เจ๋งกว่านี้ ก็พิมพ์มาในข้อ 8 ได้เลย!");
+                            const buttonOptions = nicheOptions.map((opt, i) => ({ text: `${i+1}. ${opt.name}`, value: opt.name }));
+                            createOptions(buttonOptions);
+                        }, 1000);
+                    }, 1000);
+                    break;
+
+                case 6: // Step 6: 3 Words
+                    displayAiMessage("สเต็ปนี้สำคัญนะเว้ย... มันคือการสกัด 'แก่น' ของมึงออกมาเป็นคำพูด... กูจะให้ไกด์ไลน์เป็นกลุ่มๆ ให้มึงเห็นภาพ... แต่มึงไม่ต้องเลือกไปทั้งกลุ่มนะไอ้สัส! ให้เลือกมาแค่ 3 คำที่รู้สึกว่า 'นี่แหละคือตัวมึง!' จริงๆ จะข้ามกลุ่มผสมกันก็ได้นะ หรือจะพิมพ์อะไรที่ไม่อยู่ในนี้ก็ได้");
+                    setTimeout(() => {
+                        const wordsText = knowledge.guideline3Words.join('<br>');
+                        displayAiMessage(wordsText);
+                        setTimeout(() => {
+                            displayAiMessage("เอาล่ะ... ขอ '3 คำ' ที่จำกัดความความเป็นมึงที่สุด... ลุย! (เช่น: เฉียบคม, สร้างสรรค์, จริงใจ)");
+                        }, 1000);
+                    }, 1000);
+                    break;
+
+                case 7: // Step 7: Ideal Enemy
+                     displayAiMessage("โอเคเพื่อน... กูอยากรู้ว่า... อะไรคือสิ่งที่มึง 'เกลียดเข้าไส้' ที่สุดในวงการประกัน ที่มึงอยากจะลุกขึ้นมาปฏิวัติมันวะ? มึงเลือกกี่ข้อก็ได้ หรือถ้ามีนอกเหนือจากนี้ พิมพ์มาเลย");
+                     setTimeout(() => {
+                         createMultiSelectOptions(knowledge.guidelineEnemies, (selected) => {
+                             processInput(selected);
+                         });
+                     }, 1000);
+                    break;
+
+                case 8: // Step 8: Brand Promise
+                    displayAiMessage("เมื่อกี้มึงบอกศัตรูที่มึงอยากจะกระทืบไปละ... ทีนี้มาดูฝั่งดีบ้าง... อะไรคือ 'คำสัญญา' ที่มึงสาบานได้เลยว่าทุกคนที่เข้ามาในช่องมึงต้องได้รับมันกลับไปเสมอวะ? เลือกกี่ข้อก็ได้ หรือพิมพ์คำสัญญาของมึงเอง");
+                    setTimeout(() => {
+                         createMultiSelectOptions(knowledge.guidelinePromises, (selected) => {
+                             processInput(selected);
+                         });
+                    }, 1000);
+                    break;
+                
+                case 9: // Step 9: Channel Name
+                    displayAiMessage("มาถึงเรื่องโคตรสำคัญ... 'ชื่อเพจ'... ตั้งผิดชีวิตเปลี่ยนนะเว้ย! กูจะสอน 'ศาสตร์' การตั้งชื่อ 8 แบบให้มึงฟังแบบละเอียดเหี้ยๆ มึงจะได้เลือกทางที่เหมาะกับ 'อาณาจักร' ที่มึงจะสร้างที่สุด... ตั้งใจฟังนะไอ้สัส!");
+                    setTimeout(() => {
+                        // For brevity in this simulation, I'll summarize and ask. The full text is too long.
+                        displayAiMessage(`--- ศาสตร์แห่งการตั้งชื่อช่องทางออนไลน์ ---<br>
+                        <b>1. ชื่อ + บริษัท:</b> สูตร 'ลูกจ้างตลอดกาล'<br>
+                        <b>2. ชื่อ + สิ่งที่ทำ:</b> สูตร 'มือโปรตัวจริง'<br>
+                        <b>3. ชื่อนามสกุล:</b> สูตร 'ศิลปินเดี่ยวเตรียมขึ้น Billboard'<br>
+                        <b>4. คำหรือวลีเจ๋งๆ:</b> สูตร 'วัดใจ'<br>
+                        <b>5. Niche Keyword + by ชื่อ:</b> สูตร 'เจ้าพ่อ Niche'<br>
+                        <b>6. สิ่งที่ทำ + by ชื่อ:</b> สูตร 'เพื่อนบ้านที่แสนดี'<br>
+                        <b>7. ชื่อ 'คอมมูนิตี้':</b> The Community/Movement Name<br>
+                        <b>8. ชื่อ 'ปัญหา' หรือ 'ผลลัพธ์':</b> The Problem/Solution Name<br>`);
+                        setTimeout(() => {
+                            displayAiMessage("เอาล่ะ... หลังจากฟังกูพล่ามจบ... มึงว่าสูตรไหนที่โดนใจมึงที่สุด? พิมพ์แค่ตัวเลขมา แล้วกูจะเริ่มปั่นชื่อตามสูตรนั้นให้มึง");
+                            createOptions([
+                                {text: 'สูตร 1', value: 1}, {text: 'สูตร 2', value: 2},
+                                {text: 'สูตร 3', value: 3}, {text: 'สูตร 4', value: 4},
+                                {text: 'สูตร 5', value: 5}, {text: 'สูตร 6', value: 6},
+                                {text: 'สูตร 7', value: 7}, {text: 'สูตร 8', value: 8},
+                            ]);
+                            // In a real scenario, after user chooses, another substep would generate names
+                            // For this demo, we will assume a name is chosen.
+                            // This part is simplified for the demo.
+                            setTimeout(() => {
+                                userData.nameFormula = 2; // Simulating user chose formula 2
+                                const sampleNames = generateChannelNames(userData.nameFormula);
+                                const namesText = sampleNames.map((n, i) => `${i+1}. ${n}`).join('<br>');
+                                displayAiMessage(`นี่คือ 10 ชื่อชุดแรกที่กูคิดให้ตามสูตร 'มือโปรตัวจริง'...<br>${namesText}<br><br>มีชื่อไหนโดนใจมึงมั้ย? ถ้ามีพิมพ์ 'ชื่อนั้น' มาเลย... แต่ถ้ายังไม่ชอบ พิมพ์ 'ขอชุดใหม่' มาได้เลย เดี๋ยวจัดให้!`);
+                                const nameButtons = sampleNames.map(n => ({text: n, value: n}));
+                                nameButtons.push({text: 'ขอชุดใหม่', value: 'ขอชุดใหม่'});
+                                createOptions(nameButtons);
+                            }, 3000)
+                        }, 2000)
+                    }, 1000);
+                    break;
+                case 10: // Step 10: Slogan
+                     displayAiMessage("เยดเข้! ได้ชื่อเพจที่คมสัสๆ แล้ว... แต่มันยังไม่จบ! แบรนด์ที่เทพจริงต้องมี 'สโลแกน' ... กูจะเอาข้อมูลทั้งหมดของมึงมาเข้าเครื่องปั่น แล้วสร้างสโลแกนที่สะท้อนตัวตนมึงที่สุดออกมา");
+                     setTimeout(() => {
+                         const slogans = generateSlogans();
+                         const slogansText = slogans.map((s, i) => `${i+1}. ${s}`).join('<br>');
+                         displayAiMessage(`นี่คือ 10 สโลแกนชุดแรกที่กูคิดให้...<br>${slogansText}<br><br>ชอบอันไหนพิมพ์ 'เลขข้อ' มาเลย หรือถ้ายังไม่สุด พิมพ์ 'ขอชุดใหม่' มา!`);
+                         const sloganButtons = slogans.map((s, i) => ({text: `ข้อ ${i+1}`, value: s}));
+                         sloganButtons.push({text: 'ขอชุดใหม่', value: 'ขอชุดใหม่'});
+                         createOptions(sloganButtons);
+                     }, 2000);
+                     break;
+
+                case 11: // Step 11: Colors
+                    displayAiMessage("เออ! ได้ชื่อละ! ต่อไป... มาเลือก 'สี' ประจำตัวกัน... มึงมีสีที่ชอบในใจมั้ย? ถ้ามีพิมพ์มาเลย แต่ถ้าไม่มี... กูมีไกด์ให้เลือก");
+                    createOptions([
+                        {text: 'มีสีในใจแล้ว', value: 'มีสีในใจแล้ว'},
+                        {text: 'ขอดูไกด์หน่อย', value: 'ขอดูไกด์หน่อย'},
+                    ]);
+                    // Simplified for demo
+                    setTimeout(() => {
+                        processInput('น้ำเงิน-ทอง');
+                    }, 100);
+                    break;
+
+                case 12: // Step 12: Logo
+                    displayAiMessage("ถึงเวลาสร้าง 'หน้าตา' ที่คนจะจดจำมึงไปตลอดชีวิตแล้ว! นั่นคือ 'โลโก้'... กูจะสอนศาสตร์แห่งโลโก้ 5 ตระกูลให้มึงฟังก่อน");
+                    setTimeout(() => {
+                        displayAiMessage(`กูวิเคราะห์ชื่อช่อง '${userData.channelName}' ของมึงนะ... กูขอแนะนำให้มึงเลือก 'Combination Mark (สัญลักษณ์ + ตัวอักษร)'... กูว่ามันจะส่งเสริมชื่อมึงได้ดีและทรงพลังที่สุดว่ะ<br><br>มึงจะเลือกตามที่กูแนะนำ หรือมีความคิดอื่นในใจ? (พิมพ์ 1-5)`);
+                        createOptions([{text: 'เอาตามที่แนะนำ', value: 'Combination Mark'}]);
+                        // Simplified
+                        setTimeout(() => {
+                             processInput('Combination Mark');
+                             setTimeout(() => {
+                                 displayAiMessage("โอเค! แล้ว 'ฟอนต์' ล่ะ? อยากให้ฟอนต์มันสื่อถึงอารมณ์แบบไหน?");
+                                 createOptions([{text: 'ดูโปร น่าเชื่อถือ', value: 'ดูโปร น่าเชื่อถือ'}]);
+                                 setTimeout(() => {
+                                     processInput('ดูโปร น่าเชื่อถือ');
+                                      setTimeout(() => {
+                                         displayAiMessage("ถ้าจะมี 'สัญลักษณ์'... มึงอยากให้มันเป็นรูปเกี่ยวกับอะไรวะ? เช่น โล่, กราฟ, ต้นไม้, สิงโต");
+                                         // User types "โล่"
+                                     }, 1000)
+                                 }, 500);
+                             }, 1000);
+                        }, 500);
+                    }, 2000);
+                    break;
+
+                case 13: // Step 13: Cover photo
+                    displayAiMessage("มาถึงด่านสุดท้ายของการสร้างภาพลักษณ์... 'ภาพปก'... กูขอฟันธงเลยว่าสไตล์ภาพปกที่เหมาะกับมึงที่สุดคือ 'The Expert (ผู้เชี่ยวชาญ)'<br><br>มึงจะเลือกตามที่กูแนะนำ หรือมีความคิดอื่นในใจ?");
+                    createOptions([{text: 'เอาตามที่แนะนำ', value: 'The Expert'}]);
+                    // Simplified
+                     setTimeout(() => {
+                        processInput('The Expert');
+                    }, 100);
+                    break;
+
+                case 14: // Step 14: Primary Channels
+                     displayAiMessage("สุดยอดเพื่อน! คำถามสุดท้ายก่อนกูจะสร้างคัมภีร์ทั้งหมดให้มึง... คือมึงวางแผนจะสร้างอาณาจักรของมึงบน 'แพลตฟอร์ม' ไหนบ้างวะ? เลือกได้หลายข้อเลย");
+                     setTimeout(() => {
+                         const channels = [
+                             "1. Facebook", "2. Instagram", "3. TikTok", "4. LINE OA", "5. X (Twitter)", "6. YouTube"
+                         ];
+                         createMultiSelectOptions(channels, (selected) => {
+                             processInput(selected);
+                         });
+                     }, 1000);
+                     break;
+                
+                case 15: // Step 15: Final Report
+                    displayAiMessage("โอเคไอ้สัส! ในที่สุดก็ถึงเวลา... ข้อมูลทั้งหมดอยู่ในกำมือกูแล้ว! กูพร้อมจะเนรมิต 'ผลงานชิ้นเอก' 3 ชิ้นให้มึง... กูขอเวลาประมวลผลแป๊บ... แล้วกูจะคายมันออกมาให้มึงก๊อปปี้ไปใช้งาน!");
+                    inputContainer.style.display = 'none'; // Hide input
+                    generateFinalReport();
+                    break;
+            }
+        }
+        
+        // --- SUB-PROMPT & HELPER LOGIC ---
+        function askArchetypeQuestion(index) {
+            const q = knowledge.archetypeQuiz[index];
+            displayAiMessage(`<b>คำถามที่ ${index+1}/8:</b><br>${q.question}`);
+            const options = q.options.map((opt, i) => {
+                const letter = ['ก', 'ข', 'ค', 'ง'][i];
+                return { text: `${letter}. ${opt.text}`, value: opt.archetype };
+            });
+            createOptions(options);
+        }
+
+        function calculateArchetypes() {
+            userData.archetypeChoices.forEach(choice => {
+                userData.archetypeScores[choice] = (userData.archetypeScores[choice] || 0) + 1;
+            });
+            const sortedArchetypes = Object.entries(userData.archetypeScores).sort((a, b) => b[1] - a[1]);
+            userData.primaryArchetype = sortedArchetypes[0] ? `${sortedArchetypes[0][0]} (${sortedArchetypes[0][1]} คะแนน)` : 'ไม่พบ';
+            userData.secondaryArchetype = sortedArchetypes[1] ? `${sortedArchetypes[1][0]} (${sortedArchetypes[1][1]} คะแนน)` : 'ไม่พบ';
+        }
+
+        function generateNicheOptions(tier) {
+            if (tier === 'High-Net-Worth') {
+                return [
+                    { name: 'เจ้าของธุรกิจ SME ส่งออก', desc: 'กลุ่มที่มีความซับซ้อนด้านการเงินและต้องการวางแผนมรดกธุรกิจ' },
+                    { name: 'แพทย์เฉพาะทาง / เจ้าของคลินิก', desc: 'กลุ่มรายได้สูง แต่ไม่มีเวลาจัดการความเสี่ยงส่วนตัว' },
+                    { name: 'นักลงทุนคริปโต / หุ้น', desc: 'กลุ่มที่เข้าใจความเสี่ยง แต่ต้องการกระจายสินทรัพย์มาสู่ฝั่งที่ปลอดภัย' },
+                    { name: 'ผู้บริหารระดับ C-Level', desc: 'กลุ่มที่มองหาผลประโยชน์สูงสุดทางภาษีและการส่งต่อความมั่งคั่ง' },
+                    { name: 'ครอบครัวเจ้าของที่ดิน', desc: 'กลุ่มที่ต้องการเปลี่ยนทรัพย์สินเป็นทุนและวางแผนภาษีมรดก' },
+                    { name: 'นักกีฬามืออาชีพ / ศิลปิน', desc: 'กลุ่มที่มีรายได้ไม่สม่ำเสมอและต้องการความมั่นคงระยะยาว' },
+                    { name: 'เศรษฐีใหม่ (New Money)', desc: 'กลุ่มที่สร้างตัวขึ้นมาและต้องการที่ปรึกษาที่ไว้ใจได้' },
+                ];
+            }
+             // Default for Mid-Tier
+            return [
+                { name: 'พนักงานออฟฟิศตำแหน่ง Manager', desc: 'กลุ่มที่มีภาระครอบครัวและต้องการวางแผนการศึกษาบุตร' },
+                { name: 'ฟรีแลนซ์รายได้สูง', desc: 'กลุ่มที่ไม่มีสวัสดิการและต้องการสร้างหลักประกันให้ตัวเอง' },
+                { name: 'วิศวกร / โปรแกรมเมอร์', desc: 'กลุ่มที่เน้นเหตุผล ตัวเลข และต้องการแผนที่ชัดเจน' },
+                { name: 'ข้าราชการระดับสูง', desc: 'กลุ่มที่มองหาแผนการเกษียณที่เหนือกว่าบำนาญ' },
+                { name: 'เจ้าของร้านอาหาร / คาเฟ่', desc: 'กลุ่มที่ธุรกิจมีความเสี่ยงและต้องการปกป้องการเงินส่วนตัว' },
+                { name: 'คู่รักเพิ่งแต่งงาน / สร้างครอบครัว', desc: 'กลุ่มที่กำลังเริ่มต้นวางแผนอนาคตทางการเงินร่วมกัน' },
+                { name: 'กลุ่ม LGBTQ+ ที่ต้องการวางแผนชีวิตคู่', desc: 'กลุ่มที่ต้องการความเข้าใจในเงื่อนไขการเงินและความสัมพันธ์ที่แตกต่าง' },
+            ];
+        }
+
+        function analyzeNiche() {
+            // This is a simplified simulation of the AI's internal analysis
+            userData.painPoints = `
+- ไม่มีเวลามานั่งศึกษาเรื่องการเงินที่ซับซ้อน เพราะเวลาทั้งหมดทุ่มให้งาน
+- กังวลว่าเงินที่หามาได้จะหายไปกับความเสี่ยงที่ไม่คาดฝัน (สุขภาพ, ธุรกิจ)
+- รู้สึกผิดที่ไม่สามารถให้เวลากับครอบครัวได้เต็มที่ และกลัวอนาคตของพวกเขา
+- เครียดสะสมจากการแข่งขันสูง จนละเลยเรื่องสุขภาพของตัวเอง
+- ไม่แน่ใจว่าแผนการเงินที่มีอยู่ ดีที่สุดสำหรับเป้าหมายระยะยาวแล้วหรือยัง`;
+            userData.gainPoints = `
+- อิสรภาพทางการเงินที่แท้จริง สามารถเลือกทำงานที่รักได้โดยไม่ต้องกังวล
+- ความมั่นใจว่าครอบครัวและธุรกิจจะปลอดภัยไม่ว่าจะเกิดอะไรขึ้น
+- การมีเวลาคุณภาพให้กับคนที่รัก และได้สร้างความทรงจำดีๆ ร่วมกัน
+- ความสบายใจ ไม่ต้องนอนกังวลเรื่องอนาคต
+- การมี Legacy หรือมรดกที่น่าภาคภูมิใจส่งต่อให้คนรุ่นหลัง`;
+            userData.contentPillars = `
+1. **The Briefing Room:** อัปเดตเทรนด์เศรษฐกิจและการเงินที่กระทบ '${userData.niche}' โดยตรง
+2. **The Risk Map:** เจาะลึกความเสี่ยงที่คุณอาจมองข้าม และวิธีป้องกันด้วยเครื่องมือทางการเงิน
+3. **The Legacy Project:** เล่า Case Study และแนวคิดการสร้างความมั่งคั่งที่ยั่งยืน
+4. **The Commander's Toolkit:** แจก Checklist/Template วางแผนการเงินฉบับทำได้จริง`;
+        }
+
+        function generateChannelNames(formula) {
+            return [
+                `${userData.name.nick} วางแผนประกัน${userData.niche}`,
+                `โค้ช${userData.name.nick} ดูแลการเงิน${userData.niche}`,
+                `${userData.name.nick} The Insurance Strategist`,
+                `คุยประกันกับ${userData.name.alias}`,
+                `แผนการเงินเพื่อ${userData.niche} by ${userData.name.nick}`,
+                `ประกันฉบับ${userData.niche} กับ${userData.name.nick}`,
+                `Money Mentor ${userData.name.nick}`,
+                `${userData.name.full}`,
+                `นักวางแผนการเงิน ${userData.name.nick}`,
+                `ประกันเข้าใจง่าย by ${userData.name.nick}`
+            ];
+        }
+        
+        function generateSlogans() {
+             return [
+                `เพื่อความสำเร็จที่ไม่ต้องแลกด้วยความเสี่ยง`,
+                `วางแผนวันนี้ เพื่อให้คุณใช้ชีวิตได้อย่างเต็มที่`,
+                `การเงิน${userData.niche} ให้ผมดูแล`,
+                `มากกว่าประกัน คือหลักประกันของทั้งชีวิต`,
+                `เปลี่ยนความกังวลของคุณ ให้เป็นความมั่นคงของครอบครัว`,
+                `เพราะทุกความสำเร็จ ควรได้รับการปกป้อง`,
+                `ที่ปรึกษาการเงินที่เข้าใจโลกของ${userData.niche}ที่สุด`,
+                `Simple Plan, Solid Future.`,
+                `ให้เงินทำงานหนักพอๆ กับคุณ`,
+                `วางแผนอย่างชาญฉลาด เพื่ออิสรภาพที่คุณคู่ควร`
+            ];
+        }
+
+        function generateFinalReport() {
+            displayAiMessage("---📋 ผลงานชิ้นที่ 1: Master Prompt (Brand OS) ---<br>นี่คือ 'คัมภีร์' หรือ 'DNA' ประจำตัวมึง... เซฟแม่งเก็บไว้ให้ดีๆ เหมือนเป็นโฉนดที่ดิน... เพราะนี่คือพิมพ์เขียวของอาณาจักรที่มึงกำลังจะสร้าง! และมึงเอาไปใช้ต่อใน AI ตัวอื่นได้ด้วย", 500);
+
+            setTimeout(() => {
+                const masterPromptContent = knowledge.masterPromptTemplate
+                    .replace(/\[ชื่อช่อง\]/g, userData.channelName)
+                    .replace('[CHANNEL_NAME]', userData.channelName)
+                    .replace('[ชื่อจริง]', userData.name.full.split(' ')[0])
+                    .replace('[ชื่อเล่น]', userData.name.nick)
+                    .replace('[SLOGAN]', userData.slogan)
+                    .replace('[ARCHETYPE_PRIMARY]', userData.primaryArchetype)
+                    .replace('[ARCHETYPE_SECONDARY]', userData.secondaryArchetype)
+                    .replace('[THREE_WORDS]', userData.threeWords)
+                    .replace('[STRATEGY]', userData.strategy)
+                    .replace('[CUSTOMER_TIER]', userData.customerTier)
+                    .replace('[NICHE]', userData.niche)
+                    .replace('[PAIN_POINTS]', userData.painPoints)
+                    .replace('[GAIN_POINTS]', userData.gainPoints)
+                    .replace('[ENEMIES]', Array.isArray(userData.enemies) ? userData.enemies.join(', ') : userData.enemies)
+                    .replace('[PROMISES]', Array.isArray(userData.promises) ? userData.promises.join(', ') : userData.promises)
+                    .replace('[BRAND_VOICE]', `ผสมผสานความเป็น ${userData.primaryArchetype.split(' ')[0]} คือให้ความรู้ที่เฉียบคม มีหลักการ (The Sage) แต่แฝงด้วยความห่วงใยและเข้าถึงง่าย (The Caregiver) ใช้ภาษาที่เข้าใจง่าย แต่ทรงพลัง`)
+                    .replace('[CONTENT_PILLARS]', userData.contentPillars)
+                    .replace('[COLORS]', userData.brandColor)
+                    .replace('[FONT_STYLE]', userData.fontStyle)
+                    .replace('[CHANNELS]', Array.isArray(userData.channels) ? userData.channels.join(', ') : userData.channels)
+
+                const reportDiv = document.createElement('div');
+                reportDiv.className = 'final-report';
+                reportDiv.innerHTML = masterPromptContent.replace(/\n/g, '<br>'); // A bit of formatting
+                chatLog.appendChild(reportDiv);
+                scrollToBottom();
+
+                generateGraphicPrompts();
+            }, 2000);
+        }
+
+        function generateGraphicPrompts() {
+             displayAiMessage("---🎨 ผลงานชิ้นที่ 2: ชุดพรอมต์สำหรับสร้างกราฟิกตั้งต้น (Starter Graphic Prompts) ---<br>ต่อไปนี้คือ 'คถาเวทมนตร์' ที่มึงจะเอาไปเสก 'หน้าตา' ของแบรนด์มึงให้มีชีวิตขึ้นมา... ก๊อปไปใช้ได้เลย", 500);
+             setTimeout(() => {
+                 const prompt1 = `Combination mark logo for a financial advisor, subject is a modern shield icon symbolizing protection and growth, with the brand name "${userData.channelName}", elegant and professional serif font, main colors are deep blue and gold, clean white background, vector style --ar 1:1`;
+                 const prompt2 = `ต้องการโลโก้สไตล์ Combination Mark, มีสัญลักษณ์รูป '${userData.symbolIdea}' ที่สื่อถึง 'การปกป้องและความมั่งคั่ง', ใช้ชื่อแบรนด์ '${userData.channelName}' ด้วยฟอนต์สไตล์ '${userData.fontStyle}', โทนสีหลักคือ '${userData.brandColor}'`;
+                 const coverPrompt = `A professional portrait of an asian male financial expert, in his 30s, wearing a smart casual navy blue suit, confident and friendly expression, standing in a modern office with a blurred city view background, natural lighting, high-resolution photography --ar 16:9`;
+
+                 const reportDiv = document.createElement('div');
+                 reportDiv.className = 'final-report';
+                 reportDiv.innerHTML = `
+                    <h3>พรอมต์สร้างโลโก้</h3>
+                    <p><strong>สำหรับ AI (DALL-E 3, Midjourney):</strong></p>
+                    <code>${prompt1}<button class="copy-btn" onclick="copyToClipboard(this)">Copy</button></code>
+                    <p class="mt-4"><strong>สำหรับบรีฟนักออกแบบ (คนไทย):</strong></p>
+                    <code>${prompt2}<button class="copy-btn" onclick="copyToClipboard(this)">Copy</button></code>
+
+                    <h3 class="mt-6">พรอมต์สร้างภาพปก (Cover Photo)</h3>
+                    <p>เราจะใช้ AI สร้าง 'ตัวตน' ของมึงขึ้นมา ให้มึงเตรียมรูปถ่ายหน้าตรง, หันซ้าย, หันขวาของมึงไว้ แล้วเอาพรอมต์นี้ไปใช้กับ AI สร้างรูปได้เลย</p>
+                    <p><strong>สำหรับ AI (RunwayML, Midjourney):</strong></p>
+                    <code>${coverPrompt}<button class="copy-btn" onclick="copyToClipboard(this)">Copy</button></code>
+                 `;
+                chatLog.appendChild(reportDiv);
+                scrollToBottom();
+                generateChannelSetupKit();
+             }, 2000);
+        }
+        
+        function generateChannelSetupKit() {
+            displayAiMessage("---🚀 ผลงานชิ้นที่ 3: ชุดข้อมูลตั้งค่าช่อง (Channel Setup Kit) ---<br>และนี่คือส่วนสุดท้ายที่จะทำให้ชีวิตมึงง่ายขึ้นสัสๆ... กูกรอกข้อมูล Profile ของแต่ละแพลตฟอร์มที่มึงเลือกไว้ให้หมดแล้ว! มึงแค่ 'ก๊อปปี้' แล้วเอาไป 'วาง' ได้เลย!", 500);
+            
+            setTimeout(() => {
+                let kitHTML = '';
+                if (userData.channels.includes('1. Facebook')) {
+                    kitHTML += `
+                        <h3>Facebook Page</h3>
+                        <p><strong>หมวดหมู่เพจ:</strong></p>
+                        <code>ที่ปรึกษาทางการเงิน, บริการทางการเงิน, ผู้ให้การศึกษา<button class="copy-btn" onclick="copyToClipboard(this)">Copy</button></code>
+                        <p class="mt-4"><strong>คำอธิบายสั้น (Short Description):</strong></p>
+                        <code>${userData.channelName}: ${userData.slogan}<button class="copy-btn" onclick="copyToClipboard(this)">Copy</button></code>
+                        <p class="mt-4"><strong>เกี่ยวกับ (About):</strong></p>
+                        <code>ที่ ${userData.channelName} เราเชื่อว่าทุกความสำเร็จควรได้รับการปกป้อง ที่ปรึกษาการเงินที่เข้าใจโลกของ ${userData.niche} ที่สุด พร้อมมอบแผนการที่ออกแบบเพื่อคุณคนเดียว ด้วยความโปร่งใสและจริงใจ ติดต่อเราเพื่อวางแผนอนาคตที่มั่นคงได้ที่... [ใส่ช่องทางติดต่อ]<button class="copy-btn" onclick="copyToClipboard(this)">Copy</button></code>
+                    `;
+                }
+                if (userData.channels.includes('3. TikTok')) {
+                    kitHTML += `
+                        <h3 class="mt-6">TikTok / Instagram</h3>
+                        <p><strong>Bio (ประวัติ):</strong></p>
+                        <code>การเงินสำหรับ ${userData.niche} | ${userData.slogan} | ปรึกษาฟรี กดลิงก์ 👇<button class="copy-btn" onclick="copyToClipboard(this)">Copy</button></code>
+                    `;
+                }
+                 if (userData.channels.includes('5. X (Twitter)')) {
+                    kitHTML += `
+                        <h3 class="mt-6">X (Twitter)</h3>
+                        <p><strong>Bio (ประวัติ):</strong></p>
+                        <code>คุยเรื่องเงิน การลงทุน และประกันฉบับ ${userData.niche} | ${userData.primaryArchetype.split(' ')[0]} | ${userData.slogan} 🚀<button class="copy-btn" onclick="copyToClipboard(this)">Copy</button></code>
+                    `;
+                }
+
+                const reportDiv = document.createElement('div');
+                reportDiv.className = 'final-report';
+                reportDiv.innerHTML = kitHTML;
+                chatLog.appendChild(reportDiv);
+                scrollToBottom();
+
+                setTimeout(() => {
+                     displayAiMessage("จบแล้วเพื่อน! นี่คือพิมพ์เขียวทั้งหมดของมึง ขอให้มึงโชคดีกับการสร้างอาณาจักรของตัวเอง! ถ้าอยากเริ่มใหม่ก็กดปุ่ม 'เริ่มใหม่' ที่มุมขวาบนได้เลย", 1000)
+                }, 1000);
+
+            }, 2000);
+        }
+        
+        // --- UTILITY ---
+        function copyToClipboard(button) {
+            const codeElement = button.parentElement;
+            const textToCopy = codeElement.innerText.replace('Copy', '').trim();
+            
+            const textarea = document.createElement('textarea');
+            textarea.value = textToCopy;
+            document.body.appendChild(textarea);
+            textarea.select();
+            document.execCommand('copy');
+            document.body.removeChild(textarea);
+
+            button.textContent = 'Copied!';
+            setTimeout(() => {
+                button.textContent = 'Copy';
+            }, 2000);
+        }
+
+        // --- EVENT LISTENERS ---
+        sendButton.addEventListener('click', handleUserInput);
+        userInput.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') {
+                handleUserInput();
+            }
+        });
+        restartButton.addEventListener('click', init);
+
+        // --- START ---
+        init();
+    </script>
+
+</body>
+</html>
